@@ -2,7 +2,7 @@ import { reactive, shallowRef } from 'vue'
 import { matchesGoal } from './engine/compare.ts'
 import { clone, execute, GIT_COMMANDS, initialWorld, splitCommands } from './engine/git.ts'
 import type { RebaseRequest, World } from './engine/types.ts'
-import { allLevels, buildLevel, levelNumber } from './levels/index.ts'
+import { allLevels, buildLevel, levelNumber, sequences } from './levels/index.ts'
 import type { Level } from './levels/index.ts'
 
 export type EntryKind = 'cmd' | 'out' | 'err' | 'ok' | 'info'
@@ -11,12 +11,13 @@ export interface Entry {
   kind: EntryKind
   text: string
 }
-export type Dialog = 'intro' | 'levels' | 'done' | 'goal' | null
+export type Dialog = 'tour' | 'intro' | 'levels' | 'done' | 'goal' | null
 export type Theme = 'dark' | 'light'
 
 const PROGRESS_KEY = 'commitree:progress'
 const LEVEL_KEY = 'commitree:level'
 const THEME_KEY = 'commitree:theme'
+const TOUR_KEY = 'commitree:toured'
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -49,7 +50,35 @@ export const state = reactive({
   progress: readJson<Record<string, number>>(PROGRESS_KEY, {}),
   theme: initialTheme(),
   canUndo: false,
+  /** Text in the command box; suggestion chips write here. */
+  draft: '',
+  /** Show the hint and its clickable commands. Always on in the first lessons. */
+  hintOpen: false,
 })
+
+/** Commands quoted in the current level's hint, e.g. ['git commit']. */
+export function hintCommands(): string[] {
+  const hint = state.level?.hint ?? ''
+  return hint
+    .split('`')
+    .filter((_, i) => i % 2 === 1)
+    .flatMap((part) => part.split(';'))
+    .map((c) => c.trim())
+    .filter((c, i, all) => c.startsWith('git ') && all.indexOf(c) === i)
+}
+
+export function suggest(cmd: string) {
+  state.draft = cmd
+}
+
+export function openTour() {
+  state.dialog = 'tour'
+}
+
+export function finishTour() {
+  localStorage.setItem(TOUR_KEY, '1')
+  state.dialog = state.level ? 'intro' : null
+}
 
 export function applyTheme() {
   document.documentElement.dataset.theme = state.theme
@@ -83,7 +112,9 @@ export function loadLevel(id: string) {
   state.solved = false
   state.rebase = null
   state.log = []
-  print('info', `Level ${levelNumber(id)}: ${level.title}`, level.task, "Type 'hint' if you get stuck, 'goal' to see the target.")
+  state.draft = ''
+  state.hintOpen = sequences[0].levels.some((l) => l.id === id)
+  print('info', `Level ${levelNumber(id)}: ${level.title}`, `Task: ${level.task}`, 'Type a git command in the box below and press Enter.')
   state.dialog = 'intro'
   localStorage.setItem(LEVEL_KEY, id)
 }
@@ -109,7 +140,7 @@ export function boot() {
   if (saved === 'sandbox') return startSandbox()
   const level = allLevels.find((l) => l.id === saved) ?? allLevels[0]
   loadLevel(level.id)
-  if (!saved) state.log.unshift({ id: entryId++, kind: 'info', text: 'Welcome to Commitree. The tree is a real git repository; every command you type changes it.' })
+  if (!localStorage.getItem(TOUR_KEY)) state.dialog = 'tour'
 }
 
 export function nextLevel() {
@@ -156,7 +187,7 @@ const HELP = [
   '  reset <ref>   revert <ref>    tag <name> [<ref>]        describe   log   status',
   '  clone   fetch   pull [--rebase]   push [origin <src>[:<dst>]]   fakeTeamwork',
   'Refs: C3, main, o/main, HEAD, main^, HEAD~2, HEAD^2. Chain commands with ;',
-  'App: levels, level <n.n>, next, sandbox, lesson, goal, hint, solution, undo, reset, clear',
+  'App: tutorial, levels, level <n.n>, next, sandbox, lesson, goal, hint, solution, undo, reset, clear',
 ]
 
 function meta(cmd: string, arg: string): boolean {
@@ -190,7 +221,12 @@ function meta(cmd: string, arg: string): boolean {
       else print('info', 'Sandbox has no goal.')
       return true
     case 'hint':
+      if (state.level) state.hintOpen = true
       print('info', state.level ? state.level.hint.replace(/`/g, '') : 'Sandbox has no hint.')
+      return true
+    case 'tutorial':
+    case 'tour':
+      openTour()
       return true
     case 'solution':
       print('info', state.level ? state.level.solution : 'Sandbox has no solution.')

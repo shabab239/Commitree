@@ -330,6 +330,86 @@ code {
   opacity: 0.6;
 }
 
+.run-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.run-btn:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.run-btn svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.assist {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font: 13px/1.5 var(--sans);
+  color: var(--text-2);
+  cursor: default;
+}
+
+.assist-hint {
+  margin: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chips-label {
+  width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 12.5px var(--mono);
+  font-variant-ligatures: none;
+}
+
+.chip:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
 /* ------------------------------------------------------------ graph */
 
 .pane-graph {
@@ -354,6 +434,122 @@ code {
 
 .task-text {
   min-width: 0;
+}
+
+.task-tag {
+  margin-right: 8px;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.task.solved .task-tag {
+  color: var(--ok);
+}
+
+/* ------------------------------------------------------------ tour */
+
+.tour-art {
+  margin: 8px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.tour-art svg {
+  display: block;
+}
+
+.t-edge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+
+.t-node {
+  fill: var(--node);
+  stroke: var(--node-line);
+  stroke-width: 1.5;
+}
+
+.t-node.head {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.tour-art text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-ligatures: none;
+}
+
+.t-id {
+  font: 600 10.5px var(--mono);
+  fill: var(--text);
+}
+
+.t-ref {
+  fill: var(--chip);
+  stroke: var(--chip-line);
+}
+
+.t-ref.current {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.t-ref-text {
+  font: 500 11px var(--mono);
+  fill: var(--text-2);
+}
+
+.t-ref-text.on {
+  fill: var(--on-accent);
+}
+
+.t-box {
+  fill: var(--surface);
+  stroke: var(--line-2);
+}
+
+.t-input {
+  fill: var(--surface-2);
+  stroke: var(--accent);
+}
+
+.tour-art .t-mono {
+  font: 12px var(--mono);
+  fill: var(--text);
+  text-anchor: start;
+}
+
+.tour-art text[text-anchor='end'] {
+  text-anchor: end;
+}
+
+.t-dim {
+  fill: var(--muted) !important;
+}
+
+.t-accent {
+  fill: var(--accent);
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+
+.dots span.on {
+  background: var(--accent);
 }
 
 .count {

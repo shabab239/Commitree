@@ -5,9 +5,10 @@ import Modal from './components/Modal.vue'
 import RebaseDialog from './components/RebaseDialog.vue'
 import RichText from './components/RichText.vue'
 import Terminal from './components/Terminal.vue'
+import TourDialog from './components/TourDialog.vue'
 import TreeView from './components/TreeView.vue'
 import { allLevels, levelNumber } from './levels/index.ts'
-import { bestFor, goal, nextLevel, resetLevel, startSandbox, state, toggleTheme, undo, world } from './store.ts'
+import { bestFor, goal, nextLevel, openTour, resetLevel, startSandbox, state, toggleTheme, undo, world } from './store.ts'
 
 const levelLabel = computed(() => (state.level ? `${levelNumber(state.level.id)}  ${state.level.title}` : 'Sandbox'))
 const isLast = computed(() => state.level?.id === allLevels.at(-1)?.id)
@@ -49,6 +50,9 @@ const close = () => (state.dialog = null)
           <span class="label">Reset</span>
         </button>
         <span class="sep" />
+        <button class="tool" title="How to play" aria-label="How to play" @click="openTour()">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.5-1.8 2.6M8 11.3v.1" /></svg>
+        </button>
         <button class="tool" :title="state.theme === 'dark' ? 'Light theme' : 'Dark theme'" @click="toggleTheme">
           <svg v-if="state.theme === 'dark'" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg>
           <svg v-else viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" /></svg>
@@ -64,7 +68,7 @@ const close = () => (state.dialog = null)
       <section class="pane-graph">
         <div v-if="state.level" :class="['task', { solved: state.solved }]">
           <svg v-if="state.solved" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
-          <span class="task-text">{{ state.level.task }}</span>
+          <span class="task-text"><span class="task-tag">{{ state.solved ? 'Solved' : 'Task' }}</span>{{ state.level.task }}</span>
           <span class="count" title="Commands used / shortest known">{{ state.commands }} / {{ bestFor(state.level) }}</span>
         </div>
         <div :class="['trees', { split: !!world.origin }]">
@@ -108,6 +112,7 @@ const close = () => (state.dialog = null)
       </template>
     </Modal>
 
+    <TourDialog v-if="state.dialog === 'tour'" />
     <LevelsDialog v-if="state.dialog === 'levels'" />
     <RebaseDialog v-if="state.rebase" />
   </div>
