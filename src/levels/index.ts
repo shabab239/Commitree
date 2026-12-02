@@ -1,8 +1,25 @@
 import { execute, initialWorld, splitCommands } from '../engine/git.ts'
 import type { World } from '../engine/types.ts'
-import type { Level } from './content.ts'
+import { bnLevels, bnSequences } from './bn.ts'
+import type { LevelText } from './bn.ts'
+import type { Level, Sequence } from './content.ts'
 
 export * from './content.ts'
+export { bnLevels, bnSequences }
+
+export function localizeLevel(level: Level, lang: 'en' | 'bn'): Required<LevelText> {
+  const bn = lang === 'bn' ? bnLevels[level.id] : undefined
+  return {
+    title: bn?.title ?? level.title,
+    intro: bn?.intro ?? level.intro,
+    task: bn?.task ?? level.task,
+    hint: bn?.hint ?? level.hint,
+  }
+}
+
+export function localizeSequence(seq: Sequence, lang: 'en' | 'bn') {
+  return (lang === 'bn' && bnSequences[seq.id]) || { title: seq.title, blurb: seq.blurb }
+}
 
 /** Run a list of commands; throws on the first error so broken levels fail loudly. */
 export function runScript(start: World, script: string): World {

@@ -1,9 +1,10 @@
-import { reactive, shallowRef } from 'vue'
+import { reactive, shallowRef, watch } from 'vue'
 import { matchesGoal } from './engine/compare.ts'
 import { clone, execute, GIT_COMMANDS, initialWorld, splitCommands } from './engine/git.ts'
 import type { RebaseRequest, World } from './engine/types.ts'
 import { allLevels, buildLevel, levelNumber, sequences } from './levels/index.ts'
 import type { Level } from './levels/index.ts'
+import { lang, lt, plural, t } from './i18n.ts'
 
 export type EntryKind = 'cmd' | 'out' | 'err' | 'ok' | 'info'
 export interface Entry {
@@ -80,6 +81,10 @@ export function finishTour() {
   state.dialog = state.level ? 'intro' : null
 }
 
+export function hasToured() {
+  return !!localStorage.getItem(TOUR_KEY)
+}
+
 export function applyTheme() {
   document.documentElement.dataset.theme = state.theme
 }
@@ -114,7 +119,7 @@ export function loadLevel(id: string) {
   state.log = []
   state.draft = ''
   state.hintOpen = sequences[0].levels.some((l) => l.id === id)
-  print('info', `Level ${levelNumber(id)}: ${level.title}`, `Task: ${level.task}`, 'Type a git command in the box below and press Enter.')
+  printIntro()
   state.dialog = 'intro'
   localStorage.setItem(LEVEL_KEY, id)
 }
@@ -129,10 +134,25 @@ export function startSandbox() {
   state.solved = false
   state.rebase = null
   state.log = []
-  print('info', 'Sandbox: no goal, just play. Try git clone to get a remote.', "Type 'levels' to go back to the lessons.")
+  printIntro()
   state.dialog = null
   localStorage.setItem(LEVEL_KEY, 'sandbox')
 }
+
+/** The opening lines of a level or the sandbox, in the current language. */
+function printIntro() {
+  const level = state.level
+  if (!level) return print('info', t('logSandbox'), t('logBackToLevels'))
+  const text = lt(level)
+  print('info', t('logLevel', { num: levelNumber(level.id), title: text.title }), t('logTask', { task: text.task }), t('logTypeHere'))
+}
+
+// Switching language before typing anything rewrites the opening lines too.
+watch(lang, () => {
+  if (state.log.some((e) => e.kind !== 'info')) return
+  state.log = []
+  printIntro()
+})
 
 export function boot() {
   applyTheme()
@@ -153,11 +173,11 @@ export function nextLevel() {
 
 export function undo() {
   const prev = history.pop()
-  if (!prev) return print('err', 'Nothing to undo.')
+  if (!prev) return print('err', t('nothingToUndo'))
   world.value = prev
   state.commands = Math.max(0, state.commands - 1)
   state.canUndo = history.length > 0
-  print('info', 'Undid the last command.')
+  print('info', t('undid'))
 }
 
 export function resetLevel() {
@@ -176,32 +196,32 @@ function checkSolved() {
     state.progress[level.id] = state.commands
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.progress))
   }
-  print('ok', `Solved in ${state.commands} command${state.commands === 1 ? '' : 's'}.`)
+  print('ok', t('solvedIn', { n: state.commands, s: plural(state.commands) }))
   state.dialog = 'done'
 }
 
-const HELP = [
-  'Git commands:',
+const help = () => [
+  t('helpGit'),
   '  commit [-m msg] [--amend]     branch [-f|-d|-u] ...     checkout / switch',
   '  merge <ref>                   rebase [-i] <ref> [<br>]  cherry-pick <ref>...',
   '  reset <ref>   revert <ref>    tag <name> [<ref>]        describe   log   status',
   '  clone   fetch   pull [--rebase]   push [origin <src>[:<dst>]]   fakeTeamwork',
-  'Refs: C3, main, o/main, HEAD, main^, HEAD~2, HEAD^2. Chain commands with ;',
-  'App: tutorial, levels, level <n.n>, next, sandbox, lesson, goal, hint, solution, undo, reset, clear',
+  t('helpRefs'),
+  t('helpApp'),
 ]
 
 function meta(cmd: string, arg: string): boolean {
   switch (cmd) {
     case 'help':
     case '?':
-      print('out', ...HELP)
+      print('out', ...help())
       return true
     case 'levels':
       state.dialog = 'levels'
       return true
     case 'level': {
       const found = allLevels.find((l) => l.id === arg || levelNumber(l.id) === arg)
-      if (!found) print('err', `No level '${arg}'. Type 'levels' to see them all.`)
+      if (!found) print('err', t('noLevel', { arg }))
       else loadLevel(found.id)
       return true
     }
@@ -214,22 +234,22 @@ function meta(cmd: string, arg: string): boolean {
     case 'lesson':
     case 'objective':
       if (state.level) state.dialog = 'intro'
-      else print('info', 'Sandbox has no lesson.')
+      else print('info', t('noLesson'))
       return true
     case 'goal':
       if (goal.value) state.dialog = 'goal'
-      else print('info', 'Sandbox has no goal.')
+      else print('info', t('noGoal'))
       return true
     case 'hint':
       if (state.level) state.hintOpen = true
-      print('info', state.level ? state.level.hint.replace(/`/g, '') : 'Sandbox has no hint.')
+      print('info', state.level ? lt(state.level).hint.replace(/`/g, '') : t('noHint'))
       return true
     case 'tutorial':
     case 'tour':
       openTour()
       return true
     case 'solution':
-      print('info', state.level ? state.level.solution : 'Sandbox has no solution.')
+      print('info', state.level ? state.level.solution : t('noSolution'))
       return true
     case 'undo':
       undo()
@@ -250,7 +270,7 @@ function runOne(line: string): boolean {
   if (first !== 'git') {
     if (meta(first.toLowerCase(), rest.join(' '))) return true
     if (GIT_COMMANDS.includes(first)) {
-      print('err', `Did you mean 'git ${line}'?`)
+      print('err', t('didYouMean', { line }))
       return false
     }
   }
@@ -289,6 +309,6 @@ export function finishRebase(picks: string[] | null) {
   const req = state.rebase
   state.rebase = null
   if (!req) return
-  if (!picks) return print('info', 'Rebase cancelled.')
+  if (!picks) return print('info', t('rebaseCancelled'))
   run(`git rebase -i ${req.upstream} --pick ${picks.length ? picks.join(',') : 'none'}`)
 }

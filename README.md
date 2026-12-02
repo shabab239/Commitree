@@ -17,6 +17,7 @@ No install, no account, nothing leaves your browser.
 - **Remotes**: clone, fetch, pull (`--rebase` too), push, refspecs like
   `git push origin foo^:main`, and simulated teammates (`git fakeTeamwork`).
 - **Sandbox** to experiment freely, with undo.
+- **English and Bangla** (বাংলা): picked on the first visit, switchable from the top bar.
 - Progress is saved in your browser. Dark and light themes. Works on phones.
 
 ## Commands
@@ -50,7 +51,8 @@ src/
     git.ts      commands, ref parsing, remotes
     compare.ts  checks your tree against the level goal
     layout.ts   places commits on columns and lanes for drawing
-  levels/     lesson text, setup and solution for each level
+  levels/     lesson text, setup and solution for each level (bn.ts: Bangla text)
+  i18n.ts     UI strings in English and Bangla
   components/ Vue components: terminal, SVG tree, dialogs
   store.ts    app state, level loading, undo, progress
 scripts/

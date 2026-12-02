@@ -2,6 +2,7 @@
 import { reactive } from 'vue'
 import { finishRebase, state } from '../store.ts'
 import Modal from './Modal.vue'
+import { t } from '../i18n.ts'
 
 const rows = reactive((state.rebase?.commits ?? []).map((c) => ({ ...c, keep: true })))
 
@@ -17,8 +18,8 @@ const cancel = () => finishRebase(null)
 </script>
 
 <template>
-  <Modal title="Interactive rebase" @close="cancel">
-    <p class="muted">Oldest commit on top. Reorder with the arrows, untick a commit to drop it.</p>
+  <Modal :title="t('rebaseTitle')" @close="cancel">
+    <p class="muted">{{ t('rebaseHelp') }}</p>
     <ol class="rebase-list">
       <li v-for="(r, i) in rows" :key="r.id" :class="{ dropped: !r.keep }">
         <label class="pick">
@@ -27,18 +28,18 @@ const cancel = () => finishRebase(null)
           <span class="msg">{{ r.message }}</span>
         </label>
         <span class="move">
-          <button class="icon-btn" :disabled="i === 0" :aria-label="`Move ${r.id} up`" @click="move(i, -1)">
+          <button class="icon-btn" :disabled="i === 0" :aria-label="t('moveUp', { id: r.id })" @click="move(i, -1)">
             <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 12V4M4 8l4-4 4 4" /></svg>
           </button>
-          <button class="icon-btn" :disabled="i === rows.length - 1" :aria-label="`Move ${r.id} down`" @click="move(i, 1)">
+          <button class="icon-btn" :disabled="i === rows.length - 1" :aria-label="t('moveDown', { id: r.id })" @click="move(i, 1)">
             <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 4v8M4 8l4 4 4-4" /></svg>
           </button>
         </span>
       </li>
     </ol>
     <template #actions>
-      <button class="btn" @click="cancel">Cancel</button>
-      <button class="btn primary" @click="apply">Apply rebase</button>
+      <button class="btn" @click="cancel">{{ t('cancel') }}</button>
+      <button class="btn primary" @click="apply">{{ t('applyRebase') }}</button>
     </template>
   </Modal>
 </template>

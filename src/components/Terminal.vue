@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import RichText from './RichText.vue'
 import { hintCommands, run, state, suggest } from '../store.ts'
+import { lt, t } from '../i18n.ts'
 
 const input = ref<HTMLInputElement>()
 const logEl = ref<HTMLElement>()
@@ -72,21 +73,21 @@ onMounted(() => {
     </div>
     <div v-if="state.level && !state.solved" class="assist" @click.stop>
       <template v-if="state.hintOpen">
-        <p class="assist-hint"><RichText :text="state.level.hint" /></p>
+        <p class="assist-hint"><RichText :text="lt(state.level).hint" /></p>
         <div v-if="chips.length" class="chips">
-          <span class="chips-label">Click to fill in, then press Enter:</span>
+          <span class="chips-label">{{ t('chipsLabel') }}</span>
           <button v-for="(c, i) in chips" :key="i" class="chip" @click="pick(c)">{{ c }}</button>
         </div>
       </template>
-      <button v-else class="link-btn" @click="state.hintOpen = true">Stuck? Show a hint</button>
+      <button v-else class="link-btn" @click="state.hintOpen = true">{{ t('showHint') }}</button>
     </div>
     <form class="input-row" @submit.prevent="submit">
       <span class="prompt">$</span>
       <input
         ref="input"
         v-model="state.draft"
-        aria-label="Command"
-        placeholder="Type a git command, then press Enter"
+        :aria-label="t('command')"
+        :placeholder="t('placeholder')"
         autocomplete="off"
         autocapitalize="off"
         autocorrect="off"
@@ -95,7 +96,7 @@ onMounted(() => {
         @keydown.up.prevent="older"
         @keydown.down.prevent="newer"
       />
-      <button class="run-btn" type="submit" :disabled="!state.draft.trim()" aria-label="Run command">
+      <button class="run-btn" type="submit" :disabled="!state.draft.trim()" :aria-label="t('runCommand')">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
       </button>
     </form>
